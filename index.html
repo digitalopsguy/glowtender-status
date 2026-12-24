@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GlowTender Status</title>
+  <meta name="description" content="Live operational status and uptime monitoring for GlowTender — app, online booking, payments, messaging, and website." />
+  <meta name="robots" content="noindex" />
+  <style>
+    :root {
+      --bg: #faf8f5;
+      --surface: #ffffff;
+      --border: #e9e3dc;
+      --text: #221c1a;
+      --muted: #6f6560;
+      --accent: #7a3e51;
+      --ok: #1f7a4d;
+      --ok-bg: #eef8f2;
+      --ok-bar: #28965f;
+      --warn: #b4690e;
+      --warn-bg: #fef7ea;
+      --warn-bar: #d98218;
+      --down: #b42318;
+      --down-bg: #fef3f2;
+      --down-bar: #d92d20;
+      --empty-bar: #ece7e1;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.5;
+    }
+    .wrap {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 28px 18px 56px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+    }
+    .brand-name {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 24px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--accent);
+    }
+    .brand-tag {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .refresh-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 7px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .refresh-btn:hover { background: #f4efe9; border-color: #d8cfc5; }
+    .hero {
+      border-radius: var(--radius);
+      padding: 22px 22px;
+      margin-bottom: 22px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .hero.operational { background: var(--ok-bg); border-color: #cde8d8; }
+    .hero.degraded { background: var(--warn-bg); border-color: #f3d7a8; }
+    .hero.outage { background: var(--down-bg); border-color: #f5c2be; }
+    .dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: var(--muted);
+    }
+    .hero.operational .dot { background: var(--ok); box-shadow: 0 0 0 5px rgba(31, 122, 77, 0.16); }
+    .hero.degraded .dot { background: var(--warn); box-shadow: 0 0 0 5px rgba(180, 105, 14, 0.16); }
+    .hero.outage .dot { background: var(--down); box-shadow: 0 0 0 5px rgba(180, 35, 24, 0.18); }
+    .hero h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+    .hero p {
+      margin: 3px 0 0;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+    .section-label {
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      font-weight: 600;
+      margin: 24px 0 10px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .comp {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .comp:last-child { border-bottom: none; }
+    .comp-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .comp-name {
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .comp-desc {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+    .comp-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .latency {
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .pill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .pill.operational { color: var(--ok); background: var(--ok-bg); }
+    .pill.degraded { color: var(--warn); background: var(--warn-bg); }
+    .pill.outage { color: var(--down); background: var(--down-bg); }
+    .bars {
+      display: grid;
+      grid-template-columns: repeat(45, 1fr);
+      gap: 3px;
+      height: 22px;
+      align-items: stretch;
+    }
+    .bar {
+      border-radius: 3px;
+      background: var(--empty-bar);
+    }
+    .bar.operational { background: var(--ok-bar); }
+    .bar.degraded { background: var(--warn-bar); }
+    .bar.outage { background: var(--down-bar); }
+    .bars-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+    .incident {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .incident:last-child { border-bottom: none; }
+    .incident-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .incident-title { font-size: 14px; font-weight: 600; }
+    .incident-time { font-size: 12px; color: var(--muted); }
+    .incident-body { font-size: 13px; color: var(--muted); margin: 4px 0 0; }
+    .empty {
+      padding: 18px;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+    footer {
+      margin-top: 28px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+    @media (max-width: 520px) {
+      .comp-top { flex-direction: column; align-items: flex-start; }
+      .comp-right { width: 100%; justify-content: space-between; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="brand" href="https://glowtender.com">
+        <span class="brand-name">GlowTender</span>
+        <span class="brand-tag">System Status</span>
+      </a>
+      <button class="refresh-btn" id="refreshBtn" type="button">Refresh</button>
+    </header>
+
+    <div class="hero" id="hero">
+      <span class="dot" aria-hidden="true"></span>
+      <div>
+        <h1 id="heroTitle">Checking GlowTender systems…</h1>
+        <p id="heroSub">Reading latest external health checks</p>
+      </div>
+    </div>
+
+    <div class="section-label">Live Components · Checked Every 2 Minutes</div>
+    <div class="card" id="components">
+      <div class="empty">Loading live component status…</div>
+    </div>
+
+    <div class="section-label">Recent Incidents</div>
+    <div class="card" id="incidents">
+      <div class="empty">Loading incident history…</div>
+    </div>
+
+    <footer>
+      <span id="metaLine">Independent external monitor · Auto-refreshes every 60s</span>
+      <span><a href="https://glowtender.com">glowtender.com</a> · <a href="mailto:support@glowtender.com">support@glowtender.com</a></span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      var STATUS_JS_URL = "https://media.glowtender.com/status/status.js";
+      var STALE_MINUTES = 10;
+
+      function esc(s) {
+        return String(s == null ? "" : s)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function fmtTime(iso) {
+        if (!iso) return "Unknown";
+        try {
+          return new Date(iso).toLocaleString("en-US", {
+            month: "short",
+            day: "numeric",
+            hour: "numeric",
+            minute: "2-digit",
+            second: "2-digit",
+            timeZoneName: "short",
+          });
+        } catch (e) {
+          return iso;
+        }
+      }
+
+      function statusLabel(st) {
+        if (st === "operational") return "Operational";
+        if (st === "degraded") return "Degraded";
+        return "Disruption";
+      }
+
+      function render(data) {
+        var hero = document.getElementById("hero");
+        var heroTitle = document.getElementById("heroTitle");
+        var heroSub = document.getElementById("heroSub");
+        var compRoot = document.getElementById("components");
+        var incRoot = document.getElementById("incidents");
+        var metaLine = document.getElementById("metaLine");
+
+        if (!data || !data.checkedAt) {
+          hero.className = "hero degraded";
+          heroTitle.textContent = "Status feed unavailable";
+          heroSub.textContent = "Unable to load live monitor telemetry. Tap Refresh to retry.";
+          return;
+        }
+
+        var ageMin = (Date.now() - Date.parse(data.checkedAt)) / 60000;
+        var stale = Number.isFinite(ageMin) && ageMin > STALE_MINUTES;
+        var overall = stale ? "degraded" : (data.overall || "operational");
+
+        hero.className = "hero " + overall;
+        if (stale) {
+          heroTitle.textContent = "Monitor Heartbeat Delayed";
+          heroSub.textContent = "Last check was " + Math.round(ageMin) + " minutes ago (" + fmtTime(data.checkedAt) + ").";
+        } else if (overall === "operational") {
+          heroTitle.textContent = "All Systems Operational";
+          heroSub.textContent = "Last verified " + fmtTime(data.checkedAt) + " · Independent external checks passing.";
+        } else if (overall === "degraded") {
+          heroTitle.textContent = "Degraded Performance";
+          heroSub.textContent = "One or more components responded slowly as of " + fmtTime(data.checkedAt) + ".";
+        } else {
+          heroTitle.textContent = "Service Disruption Detected";
+          heroSub.textContent = "Active issue detected as of " + fmtTime(data.checkedAt) + " · Engineering alerted.";
+        }
+
+        var comps = Array.isArray(data.components) ? data.components : [];
+        if (!comps.length) {
+          compRoot.innerHTML = '<div class="empty">No component telemetry available yet.</div>';
+        } else {
+          compRoot.innerHTML = comps.map(function (c) {
+            var hist = Array.isArray(c.history) ? c.history.slice(-45) : [];
+            var pad = Math.max(0, 45 - hist.length);
+            var bars = "";
+            for (var i = 0; i < pad; i++) bars += '<span class="bar" title="No data yet"></span>';
+            for (var j = 0; j < hist.length; j++) {
+              var h = hist[j];
+              var st = h.status || "operational";
+              var tip = fmtTime(h.at) + " · " + statusLabel(st) + (h.latencyMs != null ? " (" + h.latencyMs + "ms)" : "");
+              bars += '<span class="bar ' + esc(st) + '" title="' + esc(tip) + '"></span>';
+            }
+            var uptime = c.uptimePct != null ? c.uptimePct.toFixed(2) + "% uptime" : "Monitoring active";
+            var lat = c.latencyMs != null ? c.latencyMs + " ms" : "—";
+            return (
+              '<div class="comp">' +
+                '<div class="comp-top">' +
+                  '<div>' +
+                    '<div class="comp-name">' + esc(c.name) + '</div>' +
+                    '<div class="comp-desc">' + esc(c.detail || c.description || "") + '</div>' +
+                  '</div>' +
+                  '<div class="comp-right">' +
+                    '<span class="latency">' + esc(lat) + '</span>' +
+                    '<span class="pill ' + esc(c.status) + '">' + esc(statusLabel(c.status)) + '</span>' +
+                  '</div>' +
+                '</div>' +
+                '<div class="bars">' + bars + '</div>' +
+                '<div class="bars-meta"><span>90 min ago</span><span>' + esc(uptime) + '</span><span>Now</span></div>' +
+              '</div>'
+            );
+          }).join("");
+        }
+
+        var incs = Array.isArray(data.incidents) ? data.incidents : [];
+        if (!incs.length) {
+          incRoot.innerHTML = '<div class="empty">No recent incidents reported.</div>';
+        } else {
+          incRoot.innerHTML = incs.slice(0, 10).map(function (inc) {
+            var state = inc.resolvedAt ? "Resolved" : "Ongoing";
+            var timeStr = inc.resolvedAt
+              ? fmtTime(inc.startedAt) + " — Resolved (" + esc(inc.durationLabel || "recovered") + ")"
+              : "Started " + fmtTime(inc.startedAt) + " · Ongoing";
+            return (
+              '<div class="incident">' +
+                '<div class="incident-head">' +
+                  '<span class="incident-title">' + esc(state + ": " + inc.title) + '</span>' +
+                  '<span class="incident-time">' + esc(timeStr) + '</span>' +
+                '</div>' +
+                '<p class="incident-body">' + esc(inc.detail || "") + '</p>' +
+              '</div>'
+            );
+          }).join("");
+        }
+
+        metaLine.textContent = "Checked " + fmtTime(data.checkedAt) + " · Hosted independently of app & database";
+      }
+
+      window.__onGlowTenderStatus = render;
+
+      function loadStatus() {
+        var old = document.getElementById("gt-status-script");
+        if (old) old.remove();
+        var s = document.createElement("script");
+        s.id = "gt-status-script";
+        s.src = STATUS_JS_URL + "?t=" + Date.now();
+        s.async = true;
+        s.onerror = function () {
+          render(null);
+        };
+        document.head.appendChild(s);
+      }
+
+      document.getElementById("refreshBtn").addEventListener("click", loadStatus);
+      loadStatus();
+      setInterval(loadStatus, 60000);
+    })();
+  </script>
+</body>
+</html>
